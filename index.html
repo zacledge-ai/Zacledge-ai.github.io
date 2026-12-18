@@ -1,77 +1,361 @@
-import sys
-import tkinter as tk
-from datetime import datetime
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lockdown</title>
+<style>
+  * { box-sizing: border-box; }
 
+  html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #000;
+    color: #f5f5f7;
+    font-family: "LG Smart UI", "Segoe UI", sans-serif;
+    user-select: none;
+  }
 
-class Lockdown:
-    def __init__(self):
-        self.root = tk.Tk()
-        self.root.title("Lockdown")
-        self.root.configure(bg="black")
-        self.root.attributes("-fullscreen", True)
-        self.root.attributes("-topmost", True)
-        self.root.configure(cursor="none")
-        self.root.protocol("WM_DELETE_WINDOW", self.block_close)
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
 
-        self.clock = tk.Label(
-            self.root,
-            bg="black",
-            fg="#202020",
-            font=("Helvetica", 72, "bold"),
-        )
-        self.clock.place(relx=0.5, rely=0.45, anchor="center")
+  .glow {
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(circle at 50% 44%, rgba(100,210,255,.08), transparent 34%),
+      radial-gradient(circle at 50% 105%, rgba(255,255,255,.05), transparent 32%);
+  }
 
-        self.status = tk.Label(
-            self.root,
-            text="LOCKED",
-            bg="black",
-            fg="#303030",
-            font=("Helvetica", 16, "bold"),
-        )
-        self.status.place(relx=0.5, rely=0.58, anchor="center")
+  .screen {
+    position: relative;
+    text-align: center;
+    transform: translateY(-10px);
+  }
 
-        self.root.bind_all("<KeyPress>", self.on_key)
-        self.root.bind_all("<Button>", self.block_event)
-        self.root.bind_all("<Motion>", self.block_event)
-        self.root.bind_all("<Alt-F4>", self.block_event)
-        self.root.bind_all("<Escape>", self.block_event)
-        self.root.bind_all("<Control-q>", self.block_event)
+  .date {
+    color: #6e6e73;
+    font-size: 22px;
+    letter-spacing: .22em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
 
-        if sys.platform == "darwin":
-            self.root.bind_all("<Command-q>", self.block_event)
+  .clock {
+    font-size: 180px;
+    font-weight: 200;
+    letter-spacing: -.06em;
+    line-height: .92;
+    font-variant-numeric: tabular-nums;
+  }
 
-        self.root.bind_all("<Control-Alt-u>", self.unlock)
+  .rule {
+    width: 52px;
+    height: 1px;
+    margin: 58px auto 34px;
+    background: rgba(255,255,255,.14);
+  }
 
-        self.root.after(100, self.focus)
-        self.tick()
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    color: #6e6e73;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: .28em;
+    text-transform: uppercase;
+  }
 
-    def focus(self):
-        self.root.focus_force()
-        self.root.lift()
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #64d2ff;
+    box-shadow: 0 0 22px rgba(100,210,255,.7);
+  }
 
-    def tick(self):
-        self.clock.config(text=datetime.now().strftime("%H:%M"))
-        self.root.after(1000, self.tick)
+  .secret {
+    width: 100px;
+    height: 70px;
+    margin: 24px auto 0;
+  }
 
-    def block_close(self):
-        pass
+  .keypad {
+    position: fixed;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0,0,0,.98);
+  }
 
-    def block_event(self, event):
-        return "break"
+  .keypad.open { display: flex; }
 
-    def on_key(self, event):
-        return "break"
+  .prompt {
+    color: #6e6e73;
+    font-size: 20px;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    margin-bottom: 34px;
+  }
 
-    def unlock(self, event=None):
-        self.root.destroy()
-        return "break"
+  .pips {
+    display: flex;
+    gap: 28px;
+    margin-bottom: 54px;
+  }
 
-    def run(self):
-        self.root.mainloop()
+  .pip {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,.4);
+  }
 
+  .pip.filled {
+    background: #64d2ff;
+    border-color: #64d2ff;
+    box-shadow: 0 0 16px rgba(100,210,255,.6);
+  }
 
-if __name__ == "__main__":
-    try:
-        Lockdown().run()
-    except KeyboardInterrupt:
-        pass
+  .pips.error { animation: shake .4s ease; }
+  .pips.error .pip {
+    background: #ff453a;
+    border-color: #ff453a;
+    box-shadow: none;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 116px);
+    gap: 24px 40px;
+  }
+
+  .key {
+    width: 116px;
+    height: 116px;
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 50%;
+    background: rgba(255,255,255,.035);
+    color: #f5f5f7;
+    font-size: 42px;
+    font-weight: 300;
+  }
+
+  .key.focus {
+    border-color: #64d2ff;
+    background: rgba(100,210,255,.12);
+    box-shadow: 0 0 24px rgba(100,210,255,.18);
+  }
+
+  .unlocked {
+    position: fixed;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #000;
+    text-align: center;
+  }
+
+  .unlocked.open { display: flex; }
+
+  .unlocked h1 {
+    font-size: 64px;
+    font-weight: 200;
+    margin: 0 0 16px;
+  }
+
+  .unlocked p {
+    color: #6e6e73;
+    font-size: 22px;
+  }
+
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20% { transform: translateX(-14px); }
+    40% { transform: translateX(14px); }
+    60% { transform: translateX(-9px); }
+    80% { transform: translateX(9px); }
+  }
+</style>
+</head>
+<body>
+  <div class="glow"></div>
+
+  <main class="screen">
+    <div class="date" id="date"></div>
+    <div class="clock" id="clock"></div>
+    <div class="rule"></div>
+    <div class="badge"><span class="dot"></span> Locked</div>
+    <div class="secret" id="secret"></div>
+  </main>
+
+  <section class="keypad" id="keypad">
+    <div class="prompt">Enter unlock code</div>
+    <div class="pips" id="pips">
+      <span class="pip"></span><span class="pip"></span>
+      <span class="pip"></span><span class="pip"></span>
+    </div>
+    <div class="grid" id="grid">
+      <button class="key" data-key="1">1</button>
+      <button class="key" data-key="2">2</button>
+      <button class="key" data-key="3">3</button>
+      <button class="key" data-key="4">4</button>
+      <button class="key" data-key="5">5</button>
+      <button class="key" data-key="6">6</button>
+      <button class="key" data-key="7">7</button>
+      <button class="key" data-key="8">8</button>
+      <button class="key" data-key="9">9</button>
+      <button class="key blank"></button>
+      <button class="key" data-key="0">0</button>
+      <button class="key" id="delete">⌫</button>
+    </div>
+  </section>
+
+  <section class="unlocked" id="unlocked">
+    <h1>Unlocked</h1>
+    <p>Press Back to leave the Lockdown app.</p>
+  </section>
+
+<script>
+  const UNLOCK_CODE = "2580";
+  const SECRET = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight"];
+  let entry = "";
+  let sequence = [];
+  let taps = 0;
+  let tapTimer;
+
+  const clock = document.getElementById("clock");
+  const date = document.getElementById("date");
+  const secret = document.getElementById("secret");
+  const keypad = document.getElementById("keypad");
+  const pips = [...document.querySelectorAll(".pip")];
+  const unlocked = document.getElementById("unlocked");
+  const keys = [...document.querySelectorAll(".key[data-key]")];
+  let focusIndex = 0;
+
+  function renderTime() {
+    const now = new Date();
+    clock.textContent = now.toLocaleTimeString([], {
+      hour: "2-digit", minute: "2-digit", hour12: false
+    });
+    date.textContent = now.toLocaleDateString([], {
+      weekday: "long", month: "long", day: "numeric"
+    });
+  }
+
+  function renderPips() {
+    pips.forEach((pip, index) => {
+      pip.classList.toggle("filled", index < entry.length);
+    });
+  }
+
+  function showKeypad() {
+    entry = "";
+    renderPips();
+    keypad.classList.add("open");
+    focusIndex = 0;
+    updateFocus();
+  }
+
+  function updateFocus() {
+    keys.forEach((key, index) => {
+      key.classList.toggle("focus", index === focusIndex);
+    });
+  }
+
+  function pressKey(value) {
+    if (entry.length >= 4) return;
+    entry += value;
+    renderPips();
+    if (entry.length === 4) setTimeout(checkCode, 160);
+  }
+
+  function checkCode() {
+    if (entry === UNLOCK_CODE) {
+      keypad.classList.remove("open");
+      unlocked.classList.add("open");
+      return;
+    }
+
+    pips.forEach(pip => pip.classList.add("filled"));
+    document.getElementById("pips").classList.add("error");
+
+    setTimeout(() => {
+      entry = "";
+      renderPips();
+      document.getElementById("pips").classList.remove("error");
+    }, 700);
+  }
+
+  keys.forEach((button, index) => {
+    button.addEventListener("click", () => {
+      focusIndex = index;
+      pressKey(button.dataset.key);
+    });
+  });
+
+  document.getElementById("delete").addEventListener("click", () => {
+    entry = entry.slice(0, -1);
+    renderPips();
+  });
+
+  secret.addEventListener("click", () => {
+    taps += 1;
+    clearTimeout(tapTimer);
+    tapTimer = setTimeout(() => { taps = 0; }, 1600);
+    if (taps >= 5) {
+      taps = 0;
+      showKeypad();
+    }
+  });
+
+  document.addEventListener("keydown", event => {
+    if (keypad.classList.contains("open")) {
+      if (/^[0-9]$/.test(event.key)) {
+        pressKey(event.key);
+        return;
+      }
+      if (event.key === "Backspace") {
+        entry = entry.slice(0, -1);
+        renderPips();
+        return;
+      }
+      if (event.key === "ArrowLeft") {
+        focusIndex = (focusIndex + keys.length - 1) % keys.length;
+        updateFocus();
+        return;
+      }
+      if (event.key === "ArrowRight") {
+        focusIndex = (focusIndex + 1) % keys.length;
+        updateFocus();
+        return;
+      }
+      if (event.key === "Enter") {
+        pressKey(keys[focusIndex].dataset.key);
+        return;
+      }
+    }
+
+    sequence.push(event.key);
+    sequence = sequence.slice(-SECRET.length);
+    if (sequence.join(",") === SECRET.join(",")) {
+      sequence = [];
+      showKeypad();
+    }
+  });
+
+  document.addEventListener("contextmenu", event => event.preventDefault());
+  renderTime();
+  setInterval(renderTime, 1000);
+</script>
+</body>
+</html>
