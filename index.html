@@ -1,541 +1,77 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#000000">
-<title>TV Remote</title>
-<style>
-  :root {
-    --bg: #050607;
-    --panel: #0d1013;
-    --panel-2: #14181d;
-    --line: rgba(255,255,255,.10);
-    --ink: #f5f5f7;
-    --muted: #85868c;
-    --cyan: #64d2ff;
-    --green: #30d158;
-    --red: #ff453a;
-  }
-
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-
-  html, body {
-    margin: 0;
-    min-height: 100%;
-    background: var(--bg);
-    color: var(--ink);
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
-    user-select: none;
-    -webkit-user-select: none;
-    -webkit-touch-callout: none;
-  }
-
-  body {
-    padding: env(safe-area-inset-top) 18px calc(env(safe-area-inset-bottom) + 22px);
-  }
-
-  .wrap {
-    max-width: 440px;
-    margin: 0 auto;
-  }
-
-  header {
-    padding: 22px 4px 14px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  h1 {
-    margin: 0;
-    font-size: 25px;
-    font-weight: 600;
-    letter-spacing: -.03em;
-  }
-
-  .status {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    color: var(--muted);
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-  }
-
-  .status .dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--red);
-    box-shadow: 0 0 9px rgba(255,69,58,.5);
-  }
-
-  .status.online .dot {
-    background: var(--green);
-    box-shadow: 0 0 9px rgba(48,209,88,.6);
-  }
-
-  .card {
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: 22px;
-    padding: 18px;
-    margin-bottom: 14px;
-  }
-
-  label {
-    display: block;
-    color: var(--muted);
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: .12em;
-    text-transform: uppercase;
-    margin: 0 0 8px 3px;
-  }
-
-  .row {
-    display: flex;
-    gap: 10px;
-  }
-
-  input {
-    min-width: 0;
-    flex: 1;
-    height: 52px;
-    border: 1px solid var(--line);
-    border-radius: 15px;
-    background: #07090b;
-    color: var(--ink);
-    padding: 0 15px;
-    font-size: 17px;
-    font-variant-numeric: tabular-nums;
-  }
-
-  input:focus { outline: 1px solid rgba(100,210,255,.5); }
-
-  button {
-    border: 0;
-    color: var(--ink);
-    font: inherit;
-    touch-action: manipulation;
-  }
-
-  .connect {
-    height: 52px;
-    padding: 0 18px;
-    border-radius: 15px;
-    background: var(--cyan);
-    color: #001018;
-    font-weight: 700;
-    font-size: 15px;
-  }
-
-  .hint {
-    color: var(--muted);
-    font-size: 12px;
-    line-height: 1.5;
-    margin: 12px 3px 0;
-  }
-
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 10px;
-  }
-
-  .btn {
-    min-height: 76px;
-    border: 1px solid var(--line);
-    border-radius: 17px;
-    background: var(--panel-2);
-    font-size: 15px;
-    font-weight: 500;
-    transition: transform .08s ease, background .08s ease;
-  }
-
-  .btn:active {
-    transform: scale(.96);
-    background: #1b2026;
-  }
-
-  .btn.wide { grid-column: 1 / -1; }
-
-  .btn.danger { color: #ff8a84; }
-
-  .btn.cyan { color: var(--cyan); }
-
-  .btn:disabled {
-    opacity: .32;
-    pointer-events: none;
-  }
-
-  .section-title {
-    margin: 22px 5px 10px;
-    color: var(--muted);
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: .16em;
-    text-transform: uppercase;
-  }
-
-  .log {
-    min-height: 58px;
-    max-height: 130px;
-    overflow: auto;
-    color: var(--muted);
-    font: 12px/1.55 ui-monospace, "SF Mono", monospace;
-    white-space: pre-wrap;
-    padding: 3px;
-  }
-
-  .pair-note {
-    display: none;
-    margin-bottom: 14px;
-    border: 1px solid rgba(100,210,255,.25);
-    background: rgba(100,210,255,.06);
-    border-radius: 16px;
-    padding: 13px 15px;
-    color: #a9e7ff;
-    font-size: 13px;
-    line-height: 1.5;
-  }
-
-  .pair-note.show { display: block; }
-
-  footer {
-    color: #4e5056;
-    text-align: center;
-    font-size: 11px;
-    padding: 22px 0 8px;
-  }
-</style>
-</head>
-<body>
-<div class="wrap">
-  <header>
-    <h1>TV Remote</h1>
-    <div class="status" id="status"><span class="dot"></span><span id="statusText">Offline</span></div>
-  </header>
-
-  <div class="pair-note" id="pairNote">
-    Look at the TV. A pairing prompt should appear. Accept it with the TV remote.
-  </div>
-
-  <section class="card">
-    <label for="ip">TV IP address</label>
-    <div class="row">
-      <input id="ip" inputmode="decimal" autocapitalize="off" autocorrect="off"
-             spellcheck="false" placeholder="192.168.1.50">
-      <button class="connect" id="connect">Connect</button>
-    </div>
-    <p class="hint">
-      Before pairing, visit <strong>https://TV-IP:3001</strong> in Safari and accept the
-      certificate warning. Keep the iPhone and TV on the same Wi-Fi network.
-    </p>
-  </section>
-
-  <div class="section-title">Controls</div>
-  <section class="card">
-    <div class="grid">
-      <button class="btn" data-command="volumeDown" disabled>Volume −</button>
-      <button class="btn" data-command="volumeUp" disabled>Volume +</button>
-      <button class="btn" data-command="mute" disabled>Mute</button>
-      <button class="btn" data-command="home" disabled>Home</button>
-      <button class="btn cyan wide" data-command="test" disabled>Test Connection</button>
-      <button class="btn cyan wide" data-command="screenOff" disabled>Screen Off</button>
-    </div>
-  </section>
-
-  <div class="section-title">Inputs</div>
-  <section class="card">
-    <div class="grid">
-      <button class="btn" data-command="hdmi1" disabled>HDMI 1</button>
-      <button class="btn" data-command="hdmi2" disabled>HDMI 2</button>
-      <button class="btn" data-command="hdmi3" disabled>HDMI 3</button>
-      <button class="btn" data-command="hdmi4" disabled>HDMI 4</button>
-    </div>
-  </section>
-
-  <div class="section-title">Power</div>
-  <section class="card">
-    <div class="grid">
-      <button class="btn danger wide" data-command="powerOff" disabled>Turn TV Off</button>
-    </div>
-  </section>
-
-  <div class="section-title">Connection log</div>
-  <section class="card">
-    <div class="log" id="log">Not connected.</div>
-  </section>
-
-  <footer>Local network only. No cloud service.</footer>
-</div>
-
-<script>
-  const IP_KEY = "lgTvIp";
-  const CLIENT_KEY = "lgTvClientKey";
-
-  const status = document.getElementById("status");
-  const statusText = document.getElementById("statusText");
-  const ipInput = document.getElementById("ip");
-  const connectButton = document.getElementById("connect");
-  const pairNote = document.getElementById("pairNote");
-  const logBox = document.getElementById("log");
-  const buttons = [...document.querySelectorAll("[data-command]")];
-
-  let socket = null;
-  let requestId = 0;
-  let connected = false;
-  const pending = new Map();
-
-  function log(message) {
-    const time = new Date().toLocaleTimeString([], {
-      hour: "2-digit", minute: "2-digit", second: "2-digit"
-    });
-    logBox.textContent = `[${time}] ${message}\n` + logBox.textContent;
-  }
-
-  function setOnline(online, label) {
-    connected = online;
-    status.classList.toggle("online", online);
-    statusText.textContent = label || (online ? "Online" : "Offline");
-    buttons.forEach(button => { button.disabled = !online; });
-  }
-
-  function getKey() {
-    try { return localStorage.getItem(CLIENT_KEY) || ""; } catch (error) { return ""; }
-  }
-
-  function saveKey(key) {
-    try { localStorage.setItem(CLIENT_KEY, key); } catch (error) {}
-  }
-
-  function saveIp(ip) {
-    try { localStorage.setItem(IP_KEY, ip); } catch (error) {}
-  }
-
-  function registerPayload() {
-    const payload = {
-      forcePairing: false,
-      pairingType: "PROMPT",
-      manifest: {
-        manifestVersion: 1,
-        appVersion: "1.0.1-debug",
-        signed: {
-          created: "20261217",
-          appId: "com.bespoke.tvremote",
-          vendorId: "com.bespoke",
-          localizedAppNames: { "en-US": "Bespoke TV Remote" },
-          permissions: [
-            "CONTROL_AUDIO",
-            "CONTROL_DISPLAY",
-            "CONTROL_INPUT_TV",
-            "CONTROL_POWER",
-            "READ_APP_STATUS",
-            "READ_CURRENT_CHANNEL",
-            "READ_INPUT_DEVICE_LIST",
-            "READ_NETWORK_STATE",
-            "READ_RUNNING_APPS",
-            "WRITE_SETTINGS"
-          ]
-        }
-      }
-    };
-
-    const key = getKey();
-    if (key) payload["client-key"] = key;
-    return payload;
-  }
-
-  function connect() {
-    const ip = ipInput.value.trim();
-    if (!/^(\d{1,3}\.){3}\d{1,3}$/.test(ip)) {
-      log("Enter a valid local IP address.");
-      return;
-    }
-
-    saveIp(ip);
-    if (socket) {
-      try { socket.close(); } catch (error) {}
-    }
-
-    setOnline(false, "Connecting");
-    pairNote.classList.remove("show");
-    pending.clear();
-    log(`Connecting to ${ip}...`);
-
-    socket = new WebSocket(`wss://${ip}:3001`);
-
-    const timeout = setTimeout(() => {
-      if (socket && socket.readyState !== WebSocket.OPEN) {
-        log("Connection timed out. Accept the TV certificate in Safari first.");
-        try { socket.close(); } catch (error) {}
-      }
-    }, 7000);
-
-    socket.onopen = () => {
-      clearTimeout(timeout);
-      log(`Socket open (state ${socket.readyState}). Sending register...`);
-      pairNote.classList.add("show");
-      sendRaw({
-        id: "register_0",
-        type: "register",
-        payload: registerPayload()
-      }, "register");
-    };
-
-    socket.onmessage = event => {
-      let message;
-      try { message = JSON.parse(event.data); } catch (error) {
-        log("Received non-JSON message.");
-        return;
-      }
-
-      if (message.type === "registered") {
-        const key = message.payload && message.payload["client-key"];
-        if (key) {
-          saveKey(key);
-          log(`Paired. Key saved: ${key.slice(0, 10)}...`);
-        } else {
-          log("Registered, but the TV returned no client key.");
-        }
-        pairNote.classList.remove("show");
-        setOnline(true);
-        return;
-      }
-
-      if (message.type === "error") {
-        log(`TV error: ${message.error || "unknown"} ${message.message || ""}`);
-        return;
-      }
-
-      if (message.type === "response") {
-        const label = pending.get(message.id) || message.id;
-        pending.delete(message.id);
-        const payload = message.payload || {};
-
-        if (payload.returnValue === false) {
-          log(`REJECTED ${label}: ${payload.errorText || payload.errorCode || "unknown reason"}`);
-        } else {
-          log(`OK ${label}`);
-
-          if (payload.volumeStatus) {
-            log(`Volume: ${payload.volumeStatus.volume}, muted: ${payload.volumeStatus.muteStatus}`);
-          }
-          if (payload.muted !== undefined) {
-            log(`Muted: ${payload.muted}`);
-          }
-        }
-      }
-    };
-
-    socket.onerror = () => {
-      clearTimeout(timeout);
-      log("WebSocket error. Check IP, certificate, and Wi-Fi.");
-    };
-
-    socket.onclose = event => {
-      clearTimeout(timeout);
-      log(`Socket closed (code ${event.code}, clean ${event.wasClean}).`);
-      setOnline(false, "Offline");
-      pairNote.classList.remove("show");
-    };
-  }
-
-  function sendRaw(data, label = "message") {
-    if (!socket || socket.readyState !== WebSocket.OPEN) {
-      log(`Cannot send ${label}: socket state ${socket ? socket.readyState : "none"}.`);
-      return false;
-    }
-    socket.send(JSON.stringify(data));
-    return true;
-  }
-
-  function request(uri, payload = {}, label = uri) {
-    requestId += 1;
-    const id = `req_${requestId}`;
-    pending.set(id, label);
-    log(`SEND ${label} [${id}]`);
-    return sendRaw({ id, type: "request", uri, payload }, label);
-  }
-
-  function launchApp(id) {
-    return request(
-      "ssap://com.webos.applicationManager/launch",
-      { id },
-      `launch ${id}`
-    );
-  }
-
-  function runCommand(command) {
-    if (!connected) {
-      log("Button ignored: not connected.");
-      return;
-    }
-
-    log(`BUTTON ${command}`);
-
-    switch (command) {
-      case "test":
-        request("ssap://audio/getVolume", {}, "test: getVolume");
-        break;
-      case "volumeUp":
-        request("ssap://audio/volumeUp", {}, "volume up");
-        break;
-      case "volumeDown":
-        request("ssap://audio/volumeDown", {}, "volume down");
-        break;
-      case "mute":
-        request("ssap://audio/setMute", { mute: true }, "mute");
-        break;
-      case "home":
-        launchApp("com.webos.app.home");
-        break;
-      case "screenOff":
-        request(
-          "ssap://com.webos.service.tvpower/power/turnOffScreen",
-          { blockOnOff: false },
-          "screen off"
-        );
-        break;
-      case "hdmi1":
-        launchApp("com.webos.app.hdmi1");
-        break;
-      case "hdmi2":
-        launchApp("com.webos.app.hdmi2");
-        break;
-      case "hdmi3":
-        launchApp("com.webos.app.hdmi3");
-        break;
-      case "hdmi4":
-        launchApp("com.webos.app.hdmi4");
-        break;
-      case "powerOff":
-        request("ssap://system/turnOff", {}, "power off");
-        break;
-      default:
-        log(`Unknown command: ${command}`);
-    }
-  }
-
-  buttons.forEach(button => {
-    button.addEventListener("click", () => runCommand(button.dataset.command));
-  });
-
-  connectButton.addEventListener("click", connect);
-
-  try {
-    const savedIp = localStorage.getItem(IP_KEY);
-    if (savedIp) ipInput.value = savedIp;
-  } catch (error) {}
-
-  window.addEventListener("online", () => log("Network is online."));
-  window.addEventListener("offline", () => log("Network is offline."));
-</script>
-</body>
-</html>
+import sys
+import tkinter as tk
+from datetime import datetime
+
+
+class Lockdown:
+    def __init__(self):
+        self.root = tk.Tk()
+        self.root.title("Lockdown")
+        self.root.configure(bg="black")
+        self.root.attributes("-fullscreen", True)
+        self.root.attributes("-topmost", True)
+        self.root.configure(cursor="none")
+        self.root.protocol("WM_DELETE_WINDOW", self.block_close)
+
+        self.clock = tk.Label(
+            self.root,
+            bg="black",
+            fg="#202020",
+            font=("Helvetica", 72, "bold"),
+        )
+        self.clock.place(relx=0.5, rely=0.45, anchor="center")
+
+        self.status = tk.Label(
+            self.root,
+            text="LOCKED",
+            bg="black",
+            fg="#303030",
+            font=("Helvetica", 16, "bold"),
+        )
+        self.status.place(relx=0.5, rely=0.58, anchor="center")
+
+        self.root.bind_all("<KeyPress>", self.on_key)
+        self.root.bind_all("<Button>", self.block_event)
+        self.root.bind_all("<Motion>", self.block_event)
+        self.root.bind_all("<Alt-F4>", self.block_event)
+        self.root.bind_all("<Escape>", self.block_event)
+        self.root.bind_all("<Control-q>", self.block_event)
+
+        if sys.platform == "darwin":
+            self.root.bind_all("<Command-q>", self.block_event)
+
+        self.root.bind_all("<Control-Alt-u>", self.unlock)
+
+        self.root.after(100, self.focus)
+        self.tick()
+
+    def focus(self):
+        self.root.focus_force()
+        self.root.lift()
+
+    def tick(self):
+        self.clock.config(text=datetime.now().strftime("%H:%M"))
+        self.root.after(1000, self.tick)
+
+    def block_close(self):
+        pass
+
+    def block_event(self, event):
+        return "break"
+
+    def on_key(self, event):
+        return "break"
+
+    def unlock(self, event=None):
+        self.root.destroy()
+        return "break"
+
+    def run(self):
+        self.root.mainloop()
+
+
+if __name__ == "__main__":
+    try:
+        Lockdown().run()
+    except KeyboardInterrupt:
+        pass
